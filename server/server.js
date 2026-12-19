@@ -19,8 +19,9 @@ app.set('trust proxy', 1);
 // 1. Middleware for every request
 app.use(helmet());                                  // safe security headers
 app.use(logger);
-app.use(cors({ origin: process.env.CLIENT_URL }));  // only our front end may call the API
-app.use(express.json({ limit: '10kb' }));           // reject huge bodies
+const CLIENT_URL = process.env.CLIENT_URL?.replace(/\/+$/, "");
+
+app.use(cors({ origin: CLIENT_URL }));         // reject huge bodies
 
 // 2. Routes
 app.get('/api/health', (req, res) => {
