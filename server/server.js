@@ -1,3 +1,4 @@
+
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -12,37 +13,43 @@ import orderRoutes from './routes/order.routes.js';
 
 const app = express();
 
-// Render sits behind a proxy. Without this, every user would look like one IP
-// and the rate limiter would block everybody together.
+// Trust proxy
 app.set('trust proxy', 1);
 
-// 1. Middleware for every request
-app.use(helmet());                                  // safe security headers
+// Middleware
+app.use(helmet());
 app.use(logger);
-const CLIENT_URL = process.env.CLIENT_URL?.replace(/\/+$/, "");
+app.use(express.json());
 
-app.use(cors({ origin: CLIENT_URL }));         // reject huge bodies
+const CLIENT_URL = process.env.CLIENT_URL?.replace(/\/+$/, '');
 
-// 2. Routes
+app.use(cors({ origin: CLIENT_URL }));
+
+// Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
-app.use('/api/auth/login', loginLimiter);           // limiter only guards login
+
+// Routes
+app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 
-// 3. Safety nets, always last
+// Error handling
 app.use(notFound);
 app.use(errorHandler);
 
-// 4. Connect to the database first, then start listening
+// Server
 const PORT = process.env.PORT || 3000;
 
 try {
   await mongoose.connect(process.env.MONGO_URI);
   console.log('MongoDB connected');
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 } catch (err) {
   console.error('Database connection failed:', err.message);
   process.exit(1);
